@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Todo</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f0f2f5;
+    display: flex;
+    justify-content: center;
+    padding: 48px 16px 80px;
+    color: #1a1a2e;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 28px;
+    color: #1a1a2e;
+    letter-spacing: -0.5px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .input-row input {
+    flex: 1;
+    padding: 12px 16px;
+    border: 2px solid #e2e4e9;
+    border-radius: 12px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-row input:focus {
+    border-color: #5b6af0;
+  }
+
+  .input-row button {
+    padding: 12px 22px;
+    border: none;
+    border-radius: 12px;
+    background: #5b6af0;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  .input-row button:hover { background: #4a56d4; }
+  .input-row button:active { transform: scale(0.97); }
+
+  .filters {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .filters button {
+    flex: 1;
+    padding: 8px 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 500;
+    color: #888;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .filters button:hover { color: #1a1a2e; }
+  .filters button.active {
+    background: #fff;
+    color: #5b6af0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .todo-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    transition: box-shadow 0.15s;
+  }
+
+  .todo-item:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+
+  .todo-item.done .text {
+    text-decoration: line-through;
+    color: #bbb;
+  }
+
+  .todo-item input[type="checkbox"] {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #d0d3db;
+    border-radius: 6px;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .todo-item input[type="checkbox"]:checked {
+    background: #5b6af0;
+    border-color: #5b6af0;
+  }
+
+  .todo-item input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 2px;
+    width: 5px;
+    height: 9px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  .todo-item .text {
+    flex: 1;
+    font-size: 15px;
+    cursor: pointer;
+    word-break: break-word;
+  }
+
+  .todo-item .text[contenteditable="true"] {
+    outline: 2px solid #5b6af0;
+    border-radius: 4px;
+    padding: 2px 4px;
+    background: #f8f9ff;
+  }
+
+  .todo-item button {
+    border: none;
+    background: none;
+    color: #ccc;
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 6px;
+    transition: color 0.15s, background 0.15s;
+    flex-shrink: 0;
+  }
+
+  .todo-item button:hover {
+    color: #e55;
+    background: #fef2f2;
+  }
+
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    padding: 0 4px;
+    font-size: 13px;
+    color: #999;
+  }
+
+  .footer button {
+    border: none;
+    background: none;
+    color: #999;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: color 0.15s, background 0.15s;
+  }
+
+  .footer button:hover {
+    color: #e55;
+    background: #fef2f2;
+  }
+
+  .empty {
+    text-align: center;
+    color: #bbb;
+    padding: 40px 0;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <h1>Todo</h1>
+
+  <div class="input-row">
+    <input id="input" type="text" placeholder="添加任务..." maxlength="200" autofocus>
+    <button id="addBtn">添加</button>
+  </div>
+
+  <div class="filters">
+    <button data-filter="all" class="active">全部</button>
+    <button data-filter="active">未完成</button>
+    <button data-filter="done">已完成</button>
+  </div>
+
+  <div id="list" class="list"></div>
+
+  <div class="footer" id="footer" style="display:none">
+    <span id="counter"></span>
+    <button id="clearDone">清除已完成</button>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'todo_app_tasks';
+
+  let tasks = [];
+  let filter = 'all';
+
+  const input = document.getElementById('input');
+  const addBtn = document.getElementById('addBtn');
+  const list = document.getElementById('list');
+  const footer = document.getElementById('footer');
+  const counter = document.getElementById('counter');
+  const clearDone = document.getElementById('clearDone');
+
+  function load() {
+    try { tasks = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { tasks = []; }
+  }
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  }
+
+  function addTask(text) {
+    tasks.unshift({ id: Date.now(), text: text.trim(), done: false });
+    save();
+    render();
+  }
+
+  function toggleTask(id) {
+    const t = tasks.find(t => t.id === id);
+    if (t) { t.done = !t.done; save(); render(); }
+  }
+
+  function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    save();
+    render();
+  }
+
+  function updateTask(id, text) {
+    const t = tasks.find(t => t.id === id);
+    if (t && text.trim()) { t.text = text.trim(); save(); render(); }
+  }
+
+  function clearCompleted() {
+    tasks = tasks.filter(t => !t.done);
+    save();
+    render();
+  }
+
+  function filteredTasks() {
+    if (filter === 'active') return tasks.filter(t => !t.done);
+    if (filter === 'done') return tasks.filter(t => t.done);
+    return tasks;
+  }
+
+  function render() {
+    const shown = filteredTasks();
+    list.innerHTML = '';
+
+    if (shown.length === 0) {
+      const msgs = { all: '暂无任务', active: '所有任务已完成', done: '暂无已完成任务' };
+      list.innerHTML = `<div class="empty">${msgs[filter]}</div>`;
+    }
+
+    shown.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'todo-item' + (t.done ? ' done' : '');
+      el.innerHTML = `
+        <input type="checkbox" ${t.done ? 'checked' : ''} data-action="toggle">
+        <span class="text" data-action="edit">${escapeHtml(t.text)}</span>
+        <button data-action="delete" title="删除">&times;</button>
+      `;
+      el.dataset.id = t.id;
+      list.appendChild(el);
+    });
+
+    const remaining = tasks.filter(t => !t.done).length;
+    counter.textContent = `${remaining} 项未完成`;
+    footer.style.display = tasks.length ? '' : 'none';
+
+    document.querySelectorAll('.filters button').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.filter === filter);
+    });
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  // Event delegation
+  list.addEventListener('click', e => {
+    const item = e.target.closest('.todo-item');
+    if (!item) return;
+    const id = Number(item.dataset.id);
+    const action = e.target.dataset.action;
+
+    if (action === 'toggle' || (e.target.tagName === 'INPUT' && e.target.type === 'checkbox')) {
+      toggleTask(id);
+    }
+    if (action === 'delete') {
+      deleteTask(id);
+    }
+  });
+
+  // Double-click to edit
+  list.addEventListener('dblclick', e => {
+    const span = e.target.closest('[data-action="edit"]');
+    if (!span) return;
+    const item = span.closest('.todo-item');
+    const id = Number(item.dataset.id);
+    const orig = span.textContent;
+
+    span.contentEditable = 'true';
+    span.focus();
+    selectAll(span);
+
+    function finish(saveChange) {
+      span.removeEventListener('blur', onBlur);
+      span.removeEventListener('keydown', onKey);
+      span.contentEditable = 'false';
+      if (saveChange && span.textContent.trim() && span.textContent !== orig) {
+        updateTask(id, span.textContent);
+      } else {
+        span.textContent = orig;
+      }
+    }
+
+    function onBlur() { finish(true); }
+    function onKey(e) {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    }
+
+    span.addEventListener('blur', onBlur);
+    span.addEventListener('keydown', onKey);
+  });
+
+  function selectAll(el) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  // Filters
+  document.querySelector('.filters').addEventListener('click', e => {
+    if (e.target.dataset.filter) {
+      filter = e.target.dataset.filter;
+      render();
+    }
+  });
+
+  // Add
+  addBtn.addEventListener('click', () => {
+    if (input.value.trim()) { addTask(input.value); input.value = ''; input.focus(); }
+  });
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { addBtn.click(); }
+  });
+
+  // Clear done
+  clearDone.addEventListener('click', clearCompleted);
+
+  // Init
+  load();
+  render();
+</script>
+</body>
+</html>
